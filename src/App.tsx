@@ -2,20 +2,20 @@ import { useState, useCallback } from "react";
 import "./App.css";
 
 // ─── Note data ────────────────────────────────────────────────────────────────
-// Staff lines (treble clef) sit at y = 60, 80, 100, 120, 140
+// Staff lines sit at y = 60, 80, 100, 120, 140
 // Each diatonic step = 10px upward (decreasing y)
 
 interface NoteInfo {
   id: string;
-  letter: string; // A–G
-  y: number;      // SVG y of notehead centre
-  ledgerLines: number[]; // y-coords of ledger lines to draw
+  letter: string;
+  y: number;
+  ledgerLines: number[];
 }
 
 const STAFF_LINES = [60, 80, 100, 120, 140];
 
-// Treble clef note positions (C4 = middle C, one ledger line below staff)
-const ALL_NOTES: NoteInfo[] = [
+// Treble clef: E4 (bottom line) → A5 (one ledger above), plus C4 (middle C, ledger below)
+const TREBLE_NOTES: NoteInfo[] = [
   { id: "C4", letter: "C", y: 160, ledgerLines: [160] },
   { id: "D4", letter: "D", y: 150, ledgerLines: [] },
   { id: "E4", letter: "E", y: 140, ledgerLines: [] },
@@ -31,6 +31,30 @@ const ALL_NOTES: NoteInfo[] = [
   { id: "A5", letter: "A", y:  40, ledgerLines: [40] },
 ];
 
+// Bass clef: G2 (bottom line) → C4 (middle C, one ledger above), plus E2 (ledger below)
+const BASS_NOTES: NoteInfo[] = [
+  { id: "E2", letter: "E", y: 160, ledgerLines: [160] },
+  { id: "F2", letter: "F", y: 150, ledgerLines: [] },
+  { id: "G2", letter: "G", y: 140, ledgerLines: [] },
+  { id: "A2", letter: "A", y: 130, ledgerLines: [] },
+  { id: "B2", letter: "B", y: 120, ledgerLines: [] },
+  { id: "C3", letter: "C", y: 110, ledgerLines: [] },
+  { id: "D3", letter: "D", y: 100, ledgerLines: [] },
+  { id: "E3", letter: "E", y:  90, ledgerLines: [] },
+  { id: "F3", letter: "F", y:  80, ledgerLines: [] },
+  { id: "G3", letter: "G", y:  70, ledgerLines: [] },
+  { id: "A3", letter: "A", y:  60, ledgerLines: [] },
+  { id: "B3", letter: "B", y:  50, ledgerLines: [] },
+  { id: "C4", letter: "C", y:  40, ledgerLines: [40] },
+];
+
+type Clef = "treble" | "bass";
+
+const CLEF_CONFIG: Record<Clef, { label: string; emoji: string; notes: NoteInfo[] }> = {
+  treble: { label: "Treble Clef", emoji: "𝄞", notes: TREBLE_NOTES },
+  bass:   { label: "Bass Clef",   emoji: "𝄢", notes: BASS_NOTES   },
+};
+
 const NOTE_LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
 
 function shuffled<T>(arr: T[]): T[] {
@@ -43,8 +67,9 @@ const STAFF_LEFT  = 80;
 const STAFF_RIGHT = 340;
 const NOTE_X      = 220;
 
-function Staff({ note, state }: {
+function Staff({ note, clef, state }: {
   note: NoteInfo;
+  clef: Clef;
   state: "idle" | "correct" | "wrong";
 }) {
   const stemUp = note.y >= 100;
@@ -65,11 +90,16 @@ function Staff({ note, state }: {
           stroke="#94a3b8" strokeWidth={1.5} />
       ))}
 
-      {/* Treble clef */}
-      <text x={STAFF_LEFT - 8} y={136}
-        fontSize={92} fill="#94a3b8"
-        fontFamily="serif" dominantBaseline="auto"
-        style={{ userSelect: "none" }}>𝄞</text>
+      {/* Clef symbol */}
+      {clef === "treble" ? (
+        <text x={STAFF_LEFT - 8} y={136} fontSize={92} fill="#94a3b8"
+          fontFamily="serif" dominantBaseline="auto"
+          style={{ userSelect: "none" }}>𝄞</text>
+      ) : (
+        <text x={STAFF_LEFT - 2} y={93} fontSize={52} fill="#94a3b8"
+          fontFamily="serif" dominantBaseline="auto"
+          style={{ userSelect: "none" }}>𝄢</text>
+      )}
 
       {/* Ledger lines */}
       {note.ledgerLines.map((ly) => (
@@ -90,17 +120,41 @@ function Staff({ note, state }: {
   );
 }
 
-// ─── Main app ─────────────────────────────────────────────────────────────────
+// ─── Mode select screen ───────────────────────────────────────────────────────
+
+function ModeSelect({ onSelect }: { onSelect: (clef: Clef) => void }) {
+  return (
+    <div className="app mode-select-screen">
+      <h1 className="title mode-title">🎵 Music Reader</h1>
+      <p className="mode-subtitle">Choose a clef to practice</p>
+      <div className="mode-grid">
+        {(["treble", "bass"] as Clef[]).map((clef) => {
+          const cfg = CLEF_CONFIG[clef];
+          return (
+            <button key={clef} className="mode-card" onClick={() => onSelect(clef)}>
+              <span className="mode-emoji clef-emoji">{cfg.emoji}</span>
+              <span className="mode-label">{cfg.label}</span>
+              <span className="mode-count">{cfg.notes.length} notes</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── Quiz ─────────────────────────────────────────────────────────────────────
 
 type GameState = "playing" | "correct" | "wrong";
 
-export default function App() {
-  const [queue]    = useState<NoteInfo[]>(() => shuffled(ALL_NOTES));
-  const [current,  setCurrent]  = useState(0);
-  const [score,    setScore]    = useState(0);
+function Quiz({ clef, onBack }: { clef: Clef; onBack: () => void }) {
+  const cfg = CLEF_CONFIG[clef];
+  const [queue]     = useState<NoteInfo[]>(() => shuffled(cfg.notes));
+  const [current,   setCurrent]   = useState(0);
+  const [score,     setScore]     = useState(0);
   const [gameState, setGameState] = useState<GameState>("playing");
-  const [chosen,   setChosen]   = useState<string | null>(null);
-  const [finished, setFinished] = useState(false);
+  const [chosen,    setChosen]    = useState<string | null>(null);
+  const [finished,  setFinished]  = useState(false);
 
   const note = queue[current];
 
@@ -117,13 +171,8 @@ export default function App() {
 
   const next = () => {
     const nextIdx = current + 1;
-    if (nextIdx >= queue.length) {
-      setFinished(true);
-    } else {
-      setCurrent(nextIdx);
-      setGameState("playing");
-      setChosen(null);
-    }
+    if (nextIdx >= queue.length) setFinished(true);
+    else { setCurrent(nextIdx); setGameState("playing"); setChosen(null); }
   };
 
   if (finished) {
@@ -139,7 +188,8 @@ export default function App() {
              pct >= 50 ? "Good progress, keep practicing!" :
              "Keep going — it takes time!"}
           </p>
-          <button onClick={() => window.location.reload()}>Play Again</button>
+          <button onClick={onBack}>Change Clef</button>
+          <button className="btn-secondary" onClick={() => window.location.reload()}>Play Again</button>
         </div>
       </div>
     );
@@ -152,7 +202,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1 className="title">🎵 Music Reader</h1>
+        <div className="header-left">
+          <button className="btn-back" onClick={onBack}>← Back</button>
+          <h1 className="title">🎵 {cfg.label}</h1>
+        </div>
         <div className="stats">
           <span>{current + 1} / {queue.length}</span>
           <span className="score-badge">Score: {score}</span>
@@ -160,9 +213,7 @@ export default function App() {
       </header>
 
       <div className={`prompt prompt--${gameState}`}>
-        {gameState === "playing" && (
-          <span>What note is this?</span>
-        )}
+        {gameState === "playing" && <span>What note is this?</span>}
         {gameState === "correct" && (
           <>
             <span className="icon-correct">✓</span>
@@ -174,8 +225,7 @@ export default function App() {
           <>
             <span className="icon-wrong">✗</span>
             <span>
-              That's <strong>{chosen}</strong> — the note is{" "}
-              <strong>{note.id}</strong>
+              That's <strong>{chosen}</strong> — the note is <strong>{note.id}</strong>
             </span>
             <button className="btn-next" onClick={next}>Next →</button>
           </>
@@ -183,7 +233,7 @@ export default function App() {
       </div>
 
       <div className="staff-card">
-        <Staff note={note} state={staffState} />
+        <Staff note={note} clef={clef} state={staffState} />
       </div>
 
       <div className="note-buttons">
@@ -208,4 +258,13 @@ export default function App() {
       </footer>
     </div>
   );
+}
+
+// ─── Root ─────────────────────────────────────────────────────────────────────
+
+export default function App() {
+  const [clef, setClef] = useState<Clef | null>(null);
+
+  if (!clef) return <ModeSelect onSelect={setClef} />;
+  return <Quiz clef={clef} onBack={() => setClef(null)} />;
 }

@@ -156,6 +156,75 @@ body {
 }
 .btn-skip:hover { border-color: #60a5fa; color: #60a5fa; }
 
+/* Header left group */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-back {
+  background: transparent;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-back:hover { border-color: #60a5fa; color: #60a5fa; }
+
+/* Mode select */
+.mode-select-screen {
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+}
+
+.mode-title    { font-size: 2.5rem; font-weight: 700; }
+.mode-subtitle { color: #94a3b8; font-size: 1.1rem; }
+
+.mode-grid {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 40px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  min-width: 180px;
+}
+.mode-card:hover { border-color: #60a5fa; background: #243447; }
+
+.clef-emoji  { font-size: 2.8rem; font-family: serif; line-height: 1; }
+.mode-label  { font-size: 1rem; font-weight: 600; color: #f1f5f9; }
+.mode-count  { font-size: 0.75rem; color: #64748b; }
+
+/* Secondary button */
+.btn-secondary {
+  background: transparent;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 10px 28px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-secondary:hover { border-color: #60a5fa; color: #60a5fa; }
+
 /* Finish screen */
 .finish-card {
   margin: auto;
